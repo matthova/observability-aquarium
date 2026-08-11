@@ -428,6 +428,71 @@ function addLighting() {
   });
 }
 
+function createDiscoBall() {
+  const group = new THREE.Group();
+  group.position.set(0, 6.35, -1.8);
+
+  const chainMaterial = new THREE.MeshStandardMaterial({ color: 0x879eaa, metalness: 0.9, roughness: 0.22 });
+  const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.15, 8), chainMaterial);
+  chain.position.y = 0.62;
+  group.add(chain);
+
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 8), chainMaterial);
+  cap.position.y = 0.1;
+  group.add(cap);
+
+  const ballRadius = 1.18;
+  const core = new THREE.Mesh(
+    new THREE.SphereGeometry(ballRadius * 0.91, 32, 20),
+    new THREE.MeshStandardMaterial({ color: 0x182b35, metalness: 0.96, roughness: 0.16 }),
+  );
+  core.position.y = -0.98;
+  group.add(core);
+
+  const tileGeometry = new THREE.BoxGeometry(0.27, 0.23, 0.055);
+  const tileColors = [0xf8ffff, 0x8cecff, 0xffd477, 0xff91d7, 0x9d9bff];
+  for (let lat = 1; lat < 8; lat += 1) {
+    const phi = (lat / 8) * Math.PI;
+    const rowRadius = Math.sin(phi) * ballRadius;
+    const y = Math.cos(phi) * ballRadius - 0.98;
+    const count = Math.max(8, Math.round(rowRadius * 16));
+    for (let lon = 0; lon < count; lon += 1) {
+      const theta = (lon / count) * Math.PI * 2 + (lat % 2) * 0.12;
+      const tile = new THREE.Mesh(
+        tileGeometry,
+        new THREE.MeshStandardMaterial({
+          color: tileColors[(lat + lon) % tileColors.length],
+          metalness: 0.82,
+          roughness: 0.12,
+          emissive: tileColors[(lat + lon) % tileColors.length],
+          emissiveIntensity: 0.16,
+        }),
+      );
+      tile.position.set(Math.cos(theta) * rowRadius, y, Math.sin(theta) * rowRadius);
+      tile.lookAt(tile.position.clone().add(tile.position.clone().sub(new THREE.Vector3(0, -0.98, 0)).normalize()));
+      tile.scale.setScalar(0.82);
+      group.add(tile);
+    }
+  }
+
+  const sparkleLights = [0xff4fa3, 0x55eaff, 0xffd166].map((color, index) => {
+    const light = new THREE.PointLight(color, 1.4, 8, 2);
+    light.position.set(Math.cos(index * 2.1) * 2.1, -0.8 + Math.sin(index) * 1.4, Math.sin(index * 2.1) * 2.1);
+    scene.add(light);
+    return light;
+  });
+  scene.add(group);
+  updatables.push((time) => {
+    group.rotation.y = time * 0.42;
+    group.rotation.z = Math.sin(time * 0.7) * 0.035;
+    sparkleLights.forEach((light, index) => {
+      const angle = time * (0.34 + index * 0.08) + index * 2.1;
+      light.position.set(Math.cos(angle) * 2.2, 4.8 + Math.sin(time * 0.8 + index) * 1.5, -1.8 + Math.sin(angle) * 2.2);
+      light.intensity = 0.9 + Math.sin(time * 3.2 + index) * 0.45;
+    });
+  });
+}
+
 function createWaterVolume() {
   const uniforms = {
     time: { value: 0 },
@@ -1939,6 +2004,7 @@ function setupScene() {
   createTank();
   createSandBed();
   createHardscape();
+  createDiscoBall();
   createBackWallDetails();
   createLightShafts();
   createBubbleColumns();
